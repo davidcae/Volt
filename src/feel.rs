@@ -17,6 +17,7 @@ pub struct Feel {
     pub hum: u8,
     pub mains: u8,
     pub drift: u8,
+    pub definition: u8,
 }
 impl Default for Feel {
     fn default() -> Self {
@@ -36,6 +37,7 @@ impl Default for Feel {
             hum: 0,
             mains: 50,
             drift: 0,
+            definition: 62,
         }
     }
 }
@@ -57,8 +59,9 @@ impl Feel {
             hum,
             mains,
             drift,
+            definition,
         } = self;
-        format!(" R1 {pickup} {load} {cable} {tube} {iron} {sag} {breakup} {excursion} {spread} {timing} {hiss} {hum} {mains} {drift} {v1} {v2}")
+        format!(" R1 {pickup} {load} {cable} {tube} {iron} {sag} {breakup} {excursion} {spread} {timing} {hiss} {hum} {mains} {drift} {v1} {v2} {definition}")
     }
     pub fn read(mut it: std::str::SplitWhitespace) -> Option<Self> {
         if it.next()? != "R1" {
@@ -86,6 +89,11 @@ impl Feel {
             mains: percent()?,
             drift: percent()?,
             pre: [percent()?, percent()?],
+            // R1 racks written before 0.15 retain their original voicing.
+            definition: match it.next() {
+                None => 0,
+                Some(value) => value.parse::<u8>().ok().filter(|n| *n <= 100)?,
+            },
         };
         (pickup <= 4
             && tube <= 4

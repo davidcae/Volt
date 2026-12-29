@@ -2,11 +2,15 @@
 
 **A standalone guitar amp and effects studio for Windows x64, written in Rust.**
 
-Start with one of 110 presets or build a rig across three parallel paths. Choose from 40 amp heads, move pedals through the chain, and blend two virtual microphones on a cabinet.
+Start with one of 115 presets or build a rig across three parallel paths. Choose from 40 amp heads, move pedals through the chain, and blend two virtual microphones on a cabinet.
+
+[Download VOLT 0.15.0 for Windows x64](https://github.com/davidcae/Volt/releases/download/v0.15.0/Volt-0.15.0.exe) | [Release notes](https://github.com/davidcae/Volt/releases/tag/v0.15.0)
 
 ![VOLT amplifier view](docs/rig.png)
 
-[Download VOLT 0.13.0 for Windows x64](https://github.com/davidcae/Volt/releases/download/v0.13.0/Volt-0.13.0.exe) | [Release notes](https://github.com/davidcae/Volt/releases/tag/v0.13.0)
+Version 0.15.0 introduces **Amplifier > Realism > Definition**. Try 62% for tighter bass into distortion and clearer pick attack. Older R1 saves open at 0% to keep their previous response. Adjust Definition after loading a saved rack and save again to keep the change.
+
+The factory bank includes five Animals as Leaders inspired rigs under **Presets > Artists > AAL**. Start with **Silk Drive** for a high-gain sound with a single Drift 6L6 head.
 
 ## First sound
 

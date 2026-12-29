@@ -1522,7 +1522,9 @@ fn neural_slot() {
 #[test]
 fn expanded_rigs() {
     for i in 20..PRE.len() {
-        let mut rack = if i == bank::TOOL {
+        let mut rack = if bank::AAL.contains(&i) {
+            bank::animals(i)
+        } else if i == bank::TOOL {
             bank::tool()
         } else if i == bank::STACK {
             bank::stack()
@@ -1588,6 +1590,8 @@ impl Volt {
                 });
                 ui.separator();
                 ui.colored_label(AMBER, "02    TUBES  /  POWER  /  SPEAKER");
+                ui.add(Slider::new(&mut f.definition, 0..=100).suffix("%").text("Definition"))
+                    .on_hover_text("0% restores the original response. Raise for tighter drive, clearer mids and more pick detail.");
                 ui.horizontal(|ui| {
                     for j in 0..2 {
                         ui.label(if j == 0 { "V1 input" } else { "V2 recovery" });
@@ -1678,6 +1682,7 @@ fn feel_roundtrip() {
         pickup: 3,
         tube: 2,
         drift: 44,
+        definition: 73,
         pre: [1, 3],
         spread: 90,
         hum: 12,
@@ -1689,5 +1694,9 @@ fn feel_roundtrip() {
         decode(&s.replace(&r.feel.encode(), "")).unwrap().0.feel,
         Default::default()
     );
+    let saved = r.feel.encode();
+    let old = saved.strip_suffix(" 73").unwrap();
+    assert_eq!(decode(&s.replace(&saved, old)).unwrap().0.feel.definition, 0);
+    assert!(decode(&s.replace(&saved, &format!("{old} 101"))).is_none());
     assert!(decode(&s.replace(" R1 3 ", " R1 9 ")).is_none());
 }

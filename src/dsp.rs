@@ -126,7 +126,7 @@ pub const CABS: [&str; 7] = [
     "4x12   Razor",
     "4x12   Studio 79",
 ];
-pub const PRE: [&str; 110] = [
+pub const PRE: [&str; 115] = [
     "Dime / Pantera",
     "Brown '78",
     "Mesa wall",
@@ -237,6 +237,11 @@ pub const PRE: [&str; 110] = [
     "Pantera / Far Beyond",
     "Pantera / Squeal",
     "Pantera / Clean",
+    "AAL / Silk Drive",
+    "AAL / Low String",
+    "AAL / Liquid Legato",
+    "AAL / Thumb Snap",
+    "AAL / Halo Lead",
 ];
 #[path = "bank.rs"]
 pub mod bank;
@@ -739,6 +744,10 @@ impl Mic {
     }
 }
 struct Channel {
+    definition: Filter,
+    drive_low: Filter,
+    restore_low: Filter,
+    cabinet_mid: Resonator,
     circuit: feel::Circuit,
     feel: Feel,
     variance: f32,
@@ -771,6 +780,10 @@ impl Channel {
     pub fn new(r: Rig) -> Self {
         Self {
             ir: None,
+            definition: Filter(Feel::default().definition as f32 * 0.01),
+            drive_low: Default::default(),
+            restore_low: Default::default(),
+            cabinet_mid: Default::default(),
             circuit: Default::default(),
             feel: Feel::default(),
             variance: 1.,
@@ -840,6 +853,7 @@ impl Channel {
             )
         });
         let f = self.feel;
+        let clarity = self.definition.lp(f.definition as f32 * 0.01, 0.002);
         let spread = self.variance * f.drift as f32 * 0.00055;
         let dry = raw * (0.25 + 3. * k[10] * k[10]);
         let mut x = dry - p[0].lp(dry, 0.006);
@@ -976,6 +990,10 @@ impl Channel {
                         (0.027, 0.32, 0.22, 0.148),
                         (0.051, 0.66, 0.52, 0.110),
                     ][a];
+                    // A low shelf before clipping reduces modulation of upper notes by
+                    // the bass. Ease off on already tight heads and clean channels.
+                    let trim = clarity * (0.10 + 0.68 * k[0]) * (1. - 0.45 * cut);
+                    x -= trim * self.drive_low.lp(x, 0.022);
                     x -= p[30].lp(x, tight) * cut;
                     x += self.modes[3].band(x, focus * (1. + spread), 0.8) * boost;
                     x *= 1. + spread;
@@ -1202,6 +1220,8 @@ impl Channel {
                     self.last = x;
 
                     y -= p[31].lp(y, 0.003);
+                    // Restore weight from the driven signal without mixing in dry DI.
+                    y += trim * 0.48 * self.restore_low.lp(y, 0.014);
                     // Post distortion EQ: frequency, bandwidth and depth differ per head.
                     let (bass, mid, q, depth, bite, edge, sag, level) = [
                         (0.021, 0.032, 0.94, -0.31, 0.205, 0.15, 0.26, 1.82),
@@ -1364,8 +1384,12 @@ impl Channel {
                             (0.0071, 0.133, 0.053),
                         ][r.c];
                         y += self.modes[0].band(y, res, 0.73) * body;
-                        y -= self.modes[1].band(y, notch, 0.51) * 0.43;
-                        top_cut = top;
+                        y -= self.modes[1].band(y, notch, 0.51) * (0.43 - 0.23 * clarity);
+                        // Ease the broad 200-350 Hz buildup and relax the stacked
+                        // mic rolloffs while retaining each speaker's upper cutoff.
+                        let mid = [0.020, 0.018, 0.016, 0.019, 0.015, 0.017, 0.018][r.c];
+                        y -= self.cabinet_mid.band(y, mid, 0.94) * clarity * (0.31 + 0.28 * body);
+                        top_cut = top + clarity * (1. - top) * 0.34;
                         cone_band = self.modes[2].band(y, cone, 0.61);
                         let (peak, dip, high) = [
                             (0.19, 0.28, 0.38),
@@ -1560,6 +1584,7 @@ impl Mixer {
         let amps = std::array::from_fn(|i| {
             let mut e = Engine::new(r.lanes[i]);
             for c in &mut e.channels {
+                c.definition.0 = r.feel.definition as f32 * 0.01;
                 if let Some(model) = &irs.models[i] {
                     c.net = crate::nam::Net::new(model.clone());
                 }
@@ -2002,4 +2027,44 @@ fn power_recovery() {
     }
     assert!((stage.grid(0., 0.83) / loaded - 0.3679).abs() < 0.01);
     assert_eq!(stage.grid(2., 0.), 0.);
+}
+
+#[test]
+fn definition_separation() {
+    // Non-harmonically related test tones. Project onto complete cycles after
+    // filter settling so the bass harmonics do not leak into the upper bin.
+    fn ratio(head: usize, definition: u8) -> f32 {
+        let mut r = preset(8);
+        r.a = head;
+        r.on = [false; 7];
+        r.extra.fill(false);
+        r.k[0] = 62.;
+        let mut rack = Rack::new(r);
+        rack.feel.definition = definition;
+        let mut m = Mixer::new(rack, Impulses::default());
+        let mut bins = [[0f64; 2]; 2];
+        for i in 0..14400 {
+            let t = i as f64 * std::f64::consts::TAU / 48000.;
+            let phases = [80. * t, 530. * t];
+            let input = 0.095 * phases[0].sin() + 0.022 * phases[1].sin();
+            let y = m.tick(input as f32, &rack)[0] as f64;
+            if i >= 4800 {
+                for (b, phase) in bins.iter_mut().zip(phases) {
+                    b[0] += y * phase.cos();
+                    b[1] += y * phase.sin();
+                }
+            }
+        }
+        let [lo, hi] = bins.map(|b| b[0].hypot(b[1]));
+        (20. * (hi / lo).log10()) as f32
+    }
+    let mut changes = vec![];
+    for head in [0, 2, 3, 4, 5, 6, 7, 11, 16, 23, 24, 25, 26, 29, 37] {
+        let change = ratio(head, 62) - ratio(head, 0);
+        println!("{} {change:.2} dB", AMPS[head]);
+        assert!(change.is_finite());
+        changes.push(change);
+    }
+    changes.sort_by(f32::total_cmp);
+    assert!(changes[changes.len()/2] > 0.);
 }

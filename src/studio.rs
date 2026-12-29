@@ -616,7 +616,7 @@ impl Volt {
             self.rack.lanes[row].cab_on = true;
             self.focus(row, 8)
         } else {
-            if matches!(id - RIG_START, bank::STACK | bank::TOOL) {
+            if matches!(id - RIG_START, bank::STACK | bank::TOOL) || bank::AAL.contains(&(id - RIG_START)) {
                 let io = [self.rack.lanes[0].k[9], self.rack.lanes[0].k[10]];
                 self.undo = Some((self.rack, self.ir.clone()));
                 if self.ir != Impulses::default() {
@@ -624,7 +624,9 @@ impl Volt {
                     self.ir = Impulses::default();
                 }
                 let feel = self.rack.feel;
-                self.rack = if id - RIG_START == bank::TOOL {
+                self.rack = if bank::AAL.contains(&(id - RIG_START)) {
+                    bank::animals(id - RIG_START)
+                } else if id - RIG_START == bank::TOOL {
                     bank::tool()
                 } else {
                     bank::stack()
@@ -883,7 +885,9 @@ impl Volt {
                 let index = id - RIG_START;
                 let rig = crate::dsp::preset(index);
                 v.hardware(x + 35., y + 18., 7, rig.a, 0.65);
-                let subtitle = if index == bank::TOOL {
+                let subtitle = if bank::AAL.contains(&index) {
+                    format!("{} / resets B + C", AMPS[rig.a])
+                } else if index == bank::TOOL {
                     "Loads A + B, resets C".to_owned()
                 } else if index == bank::STACK {
                     "Replaces A + B + C".to_owned()
@@ -912,7 +916,7 @@ impl Volt {
                     y + 29.,
                     &subtitle,
                     11.,
-                    if matches!(index, bank::STACK | bank::TOOL) {
+                    if matches!(index, bank::STACK | bank::TOOL) || bank::AAL.contains(&index) {
                         AMBER
                     } else {
                         DIM
@@ -954,7 +958,7 @@ impl Volt {
             }
             let res = if preset {
                 let i = id - RIG_START;
-                res.on_hover_text(if i==bank::TOOL {"Iron D + Bass 100. Replaces all paths. Undo gear swap restores the previous rack.".to_owned()}else if i==bank::STACK {"Loads all three paths. Titan 150 + Iron D + Mod JMP. Undo restores the previous rack.".to_owned()}else{bank::info(i)})
+                res.on_hover_text(if bank::AAL.contains(&i) {format!("{}. Replaces all paths. Undo gear swap restores the previous rack.", bank::info(i))}else if i==bank::TOOL {"Iron D + Bass 100. Replaces all paths. Undo gear swap restores the previous rack.".to_owned()}else if i==bank::STACK {"Loads all three paths. Titan 150 + Iron D + Mod JMP. Undo restores the previous rack.".to_owned()}else{bank::info(i)})
             } else if (33..CAB_START).contains(&id) {
                 res.on_hover_text(DESC[id - 33])
             } else {
@@ -1021,7 +1025,7 @@ impl Volt {
                     ("Lynch", "Lynch"),
                     ("Vai", "Steve Vai"),
                     ("Modern", "Modern /"),
-                    ("All", ""),
+                    ("AAL", "AAL /"),
                 ]
             };
             for (j, (title, tag)) in filters.into_iter().enumerate() {

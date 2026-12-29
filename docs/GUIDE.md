@@ -1,10 +1,31 @@
-# VOLT 0.13.0 | Windows x64
+# VOLT 0.15.0 | Windows x64
 
-Run Volt-0.13.0.exe directly. Choose Test pluck to hear a repeating synthesized open string without opening a microphone. Press Stop test when done.
+Run Volt-0.15.0.exe directly. Choose Test pluck to hear a repeating synthesized open string without opening a microphone. Press Stop test when done.
 
 VOLT opens on the amplifier. Select path A, B or C and click a model in the gear browser to load it. Hold Shift while dragging a knob for finer adjustments. In Cabinet, drag the microphone horizontally to change its position on the speaker and vertically to change distance. Use Mics + filters to blend in the second microphone.
 
+## Animals as Leaders inspired rigs
+
+Open **Presets > Artists > AAL** or search for **Abasi**. Each selection replaces the rack, including any external models and IRs. Save a custom rig first. Your input/output trims and Realism settings carry over.
+
+- **Silk Drive** uses Drift 6L6 with a sealed cabinet, close microphones and a short plate. The guitar feeds the head through a light gate.
+- **Low String** uses Prism 8, an oversized cabinet and a faster gate for short, controlled stops.
+- **Liquid Legato** pairs Atlas Mk with a ribbon blend, delay and plate. Try the neck pickup for connected lines.
+- **Thumb Snap** is the lower-gain option for percussive playing and tapped chords.
+- **Halo Lead** uses Ecstasy with chorus, stereo repeats and a longer plate tail.
+
+The ten-second comparison plays these rigs in order with the same synthetic open-string pluck for two seconds each. These are original settings inspired by the style.
+
 ## Realism
+
+### Definition
+
+Select **Amplifier > Realism** and find **Definition** under Tubes / Power / Speaker. The control affects all three paths. Try a recorded DI in Studio with 0% in A and 62% in B. Match the playback level and listen for the higher notes as you palm mute a lower string.
+
+- At 0% the engine uses the previous response. R1 racks saved before 0.15 start here, including an older restored session. New racks default to 62%. Changing a factory preset preserves the current Realism controls.
+- Raising Definition reduces the amount of low end hitting the modeled preamp and restores some weight after distortion. The effect follows gain and the amp's existing bass filtering. Neural and acoustic preamps skip this stage.
+- Built-in cabinets also reduce low-mid buildup, soften a midrange dip and let more pick attack through their mic filters. Imported cabinet responses skip that processing.
+- If live playing sounds thinner than the same dry take reamped through VOLT, check your interface for direct monitoring. Hearing dry and delayed signals together can change the tone. Compare with direct monitoring off.
 
 Select Amplifier and click Realism below the head. These settings are shared by all three paths and saved in each rack and A/B snapshot. They affect the live guitar, Test pluck and reamped tracks. The recorded DI stays clean. Reset returns to the stock voicing. Warm combo and Tight rhythm are starting points that change the entire Realism panel. Start with low listening volume.
 

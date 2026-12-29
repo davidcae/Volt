@@ -392,11 +392,24 @@ const PATCHES: [Patch; PRE.len() - 20] = [
         [38, 1, 32, 52, 43, 66, 52, 66, 43],
         &[[1, 34, 43], [4, 19, 38], [26, 39, 17], [6, 54, 17]],
     ),
+    // 110..114 Animals as Leaders inspired rigs
+    ([24, 2, 60, 55, 74, 51, 40, 61, 38],
+     &[[0, 17, 26], [28, 32, 5]]),
+    ([25, 4, 53, 49, 73, 58, 48, 62, 33],
+     &[[0, 27, 16]]),
+    ([26, 3, 68, 51, 79, 52, 39, 57, 48],
+     &[[1, 24, 39], [9, 9, 48], [5, 39, 16], [28, 57, 14]]),
+    ([27, 1, 52, 39, 61, 65, 53, 65, 29],
+     &[[1, 42, 51], [2, 13, 55], [6, 32, 8]]),
+    ([29, 2, 62, 44, 68, 55, 42, 58, 42],
+     &[[9, 14, 42], [4, 12, 14], [26, 48, 23], [28, 67, 19]]),
 ];
+pub const AAL: std::ops::RangeInclusive<usize> = 110..=114;
 pub const TOOL: usize = 80;
 pub const STACK: usize = 33;
 pub fn tags(i: usize) -> &'static str {
     match i {
+        110..=114 => "Animals as Leaders Tosin Abasi Javier Reyes extended range 8 string prog djent silky",
         0 | 105..=109 => "Dimebag Darrell Pantera Randall",
         70..=74 => "Led Zeppelin Zepellin Jimmy Page",
         75..=79 => "Jimi Jimmy Hendrix",
@@ -486,6 +499,21 @@ pub(super) fn build(i: usize) -> Rig {
         r.distance_b = 52.;
     }
     match i {
+        110..=114 => {
+            let (hp, lp, ribbon) = match i {
+                110 => (43., 7100., 15.),
+                111 => (38., 8200., 10.),
+                112 => (59., 6550., 35.),
+                113 => (53., 9800., 12.),
+                _ => (74., 6700., 39.),
+            };
+            r.hp = hp;
+            r.lp = lp;
+            r.blend = ribbon;
+            r.edge_b = 59.;
+            r.distance_b = if i <= 112 { r.distance } else { 9. };
+            r.k[24] = if i == 114 { 23. } else { 8. };
+        }
         74 | 85..=89 => r.cab_on = false,
         75 | 77 | 79 => {
             let j = r.order.iter().position(|&id| id == 18).unwrap();
@@ -512,6 +540,14 @@ pub(super) fn build(i: usize) -> Rig {
         _ => {}
     }
     r
+}
+pub fn animals(i: usize) -> Rack {
+    debug_assert!(AAL.contains(&i));
+    let mut rack = Rack::new(build(i));
+    // Match the five rigs using the same two-second test pluck, after effects.
+    rack.lanes[0].level = [46., 54., 43., 39., 54.][i - 110];
+    rack.sync();
+    rack
 }
 pub fn tool() -> Rack {
     let mut rack = Rack::new(build(TOOL));
@@ -565,6 +601,35 @@ fn audition() {
         println!("{} {:.1} dB", PRE[index], 10. * (power / 192000.).log10());
     }
     if let Ok(path) = std::env::var("VOLT_ARTISTS") {
+        std::fs::write(path, buffer).unwrap();
+    }
+}
+
+#[test]
+fn animals_playback() {
+    let mut buffer = Vec::new();
+    for i in AAL {
+        let rack = animals(i);
+        assert!(rack.lanes[0].enabled);
+        assert!(!rack.lanes[1].enabled);
+        assert!(!rack.lanes[2].enabled);
+        let mut mix = Mixer::new(rack, Impulses::default());
+        let mut power = 0.;
+        let mut peak = 0f32;
+        for n in 0..96000 {
+            let signal = mix.test_signal();
+            for y in mix.tick(signal, &rack) {
+                assert!(y.is_finite() && y.abs() < 0.89);
+                power += y * y;
+                peak = peak.max(y.abs());
+                let fade = (n.min(95999 - n) as f32 / 480.).min(1.);
+                buffer.extend(((y * fade * 32767.).round() as i16).to_le_bytes());
+            }
+        }
+        assert!(power > 0.1);
+        println!("{} {:.1} dB RMS, peak {:.3}", PRE[i], 10. * (power / 192000.).log10(), peak);
+    }
+    if let Ok(path) = std::env::var("VOLT_AAL_PREVIEW") {
         std::fs::write(path, buffer).unwrap();
     }
 }
