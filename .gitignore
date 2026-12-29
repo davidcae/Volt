@@ -1,0 +1,15 @@
+/target/
+/work/
+/outputs/
+*.log
+*.exe
+*.zip
+*.wav
+*.mp3
+*.pcm
+*.raw
+*.f32
+*.rack
+*.v[0-9]*
+.env*
+__pycache__/
